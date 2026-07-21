@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ledwall Technical Sheet Generator - Euroledwall</title>
+    <!-- Link to Web App Manifest for PWA -->
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#00AEEF">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Ledwall Sheet">
+    <link rel="apple-touch-icon" href="LOGO.png">
+    <style>
+        :root {
+            --primary-blue: #00AEEF;
+            --dark-gray: #333333;
+            --light-bg: #f4f6f9;
+            --border-color: #ddd;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: var(--light-bg);
+            color: var(--dark-gray);
+            font-size: 14px;
+        }
+
+        /* --- OPERATOR CONTROL PANEL STYLES (Screen Only) --- */
+        .control-panel {
+            background-color: white;
+            padding: 20px 30px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            border-bottom: 3px solid var(--primary-blue);
+            margin-bottom: 20px;
+        }
+
+        .control-panel h2 {
+            margin-top: 0;
+            color: var(--primary-blue);
+            font-size: 20px;
+        }
+
+        .input-grid {
+            display: flex;
+            gap: 20px;
+            align-items: flex-end;
+            flex-wrap: wrap;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .input-group label {
+            font-weight: bold;
+            font-size: 12px;
+            text-transform: uppercase;
+        }
+
+        .input-group input, .input-group select {
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-size: 15px;
+            width: 270px;
+        }
+
+        .print-btn {
+            background-color: var(--primary-blue);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            font-size: 15px;
+            font-weight: bold;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background 0.2s;
+            margin-left: auto;
+        }
+
+        .print-btn:hover {
+            background-color: #008fcc;
+        }
+
+        /* --- A4 PAGE STYLES (Print Layout) --- */
+        .page {
+            width: 210mm;
+            height: 297mm;
+            padding: 15mm;
+            margin: 20px auto;
+            background: white;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+            position: relative;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .header {
+            display: flex;
+            align-items: center;
+            border-bottom: 2px solid black;
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+        }
+
+        .logo {
+            width: 200px;
+            height: auto;
+        }
+
+        .title-box {
+            margin-left: auto;
+            text-align: right;
+        }
+
+        .title-box h1 {
+            margin: 0;
+            font-size: 18px;
+            color: var(--dark-gray);
+            font-weight: bold;
+        }
+
+        .title-box h2 {
+            margin: 5px 0 0 0;
+            font-size: 14px;
+            color: var(--primary-blue);
+            font-weight: normal;
+        }
+
+        .intro {
+            font-size: 13px;
+            line-height: 1.4;
+            margin-bottom: 25px;
+        }
+
+        .section-title {
+            background-color: black;
+            color: white;
+            padding: 5px 10px;
+            font-weight: bold;
+            font-size: 14px;
+            text-transform: uppercase;
+            margin-bottom: 15px;
+        }
+
+        .data-row {
+            display: flex;
+            margin-bottom: 12px;
+            font-size: 14px;
+            align-items: center;
+        }
+
+        .data-label {
+            font-weight: bold;
+            width: 240px;
+        }
+
+        .data-value {
+            font-weight: bold;
+            color: red;
+            background: #fff0f0;
+            padding: 2px 10px;
+            border: 1px dashed red;
+            min-width: 60px;
+            text-align: center;
+        }
+
+        ul.checklist {
+            list-style: none;
+            padding: 0;
+            margin: 0 0 15px 0;
+        }
+
+        ul.checklist li {
+            display: flex;
+            align-items: center;
+            margin-bottom: 8px;
+            font-size: 13px;
+        }
+
+        .box {
+            display: inline-block;
+            width: 14px;
+            height: 14px;
+            border: 1px solid black;
+            margin-right: 10px;
+            text-align: center;
+            line-height: 14px;
+            font-weight: bold;
+            font-size: 12px;
+        }
+
+        .box.checked:after {
+            content: 'X';
+        }
+        
+        .numero-prese {
+            display: inline-block;
+            width: 25px;
+            text-align: center;
+            border-bottom: 1px solid #333;
+            font-weight: bold;
+            margin: 0 5px;
+        }
+
+        .footer-page {
+            position: absolute;
+            bottom: 15mm;
+            right: 15mm;
+            font-size: 12px;
+        }
+
+        /* PAGE 2 LAYOUT */
+        .diagram-container {
+            text-align: center;
+            margin: 20px 0;
+        }
+
+        .diagram-img {
+            max-width: 85%;
+            height: auto;
+        }
+
+        .notes {
+            font-size: 13px;
+            line-height: 1.5;
+            margin-top: 10px;
+        }
+
+        .notes ul {
+            padding-left: 20px;
+            margin: 5px 0;
+        }
+
+        .notes li {
+            margin-bottom: 8px;
+        }
+
+        .full-image-page {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        /* --- PRINT RULES --- */
+        @media print {
+            body { background: none; }
+            .control-panel { display: none; }
+            .page { 
+                margin: 0; 
+                box-shadow: none; 
+                page-break-after: always;
+            }
+            .page:last-child { page-break-after: auto; }
+            .data-value { 
+                color: black; 
+                background: none; 
+                border: 1px solid black; 
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- OPERATOR INPUT PANEL -->
+    <div class="control-panel">
+        <h2>Sales Operator Control Panel</h2>
+        <div class="input-grid">
+            <div class="input-group">
+                <label>Ledwall Width / Base (cm)</label>
+                <input type="number" id="in-base" value="300" oninput="aggiornaDati()">
+            </div>
+            <div class="input-group">
+                <label>Ledwall Height (cm)</label>
+                <input type="number" id="in-altezza" value="200" oninput="aggiornaDati()">
+            </div>
+            <div class="input-group">
+                <label>Ledwall Structure</label>
+                <select id="in-struttura" onchange="aggiornaDati()">
+                    <option value="auto">SELF-SUPPORTING provided by Euroledwall</option>
+                    <option value="allestitore">BUILT BY CLIENT'S STAND BUILDER</option>
+                </select>
+            </div>
+            <button class="print-btn" onclick="window.print()">Print PDF Data Sheet</button>
+        </div>
+    </div>
+
+    <!-- PAGE 1 -->
+    <div class="page" id="page-1">
+        <div class="header">
+            <img class="logo" src="LOGO.png" alt="EUROLEDWALL Logo">
+            <div class="title-box">
+                <h1>LEDWALL TECHNICAL SPECIFICATIONS</h1>
+                <h2>Electrical power and structural guidelines</h2>
+            </div>
+        </div>
+
+        <div class="intro">
+            On this data sheet you will find the instructions and requirements necessary for the correct<br>
+            assembly and operation of your Ledwall.<br>
+            Please read it carefully, share it with any other suppliers involved in the stand construction,<br>
+            and contact us if anything is unclear.
+        </div>
+
+        <div class="section-title">ELECTRICAL POWER (power supply and relative sockets provided by client)</div>
+        <div style="font-size: 13px; margin-bottom: 15px;">
+            The Ledwall consumes a maximum of 800 watts per square meter, therefore in your case:
+        </div>
+
+        <div class="data-row">
+            <div class="data-label">Total square meters:</div>
+            <div class="data-value"><span id="out-mq">6.00</span> sqm</div>
+        </div>
+        <div class="data-row">
+            <div class="data-label">Total power consumption:</div>
+            <div class="data-value"><span id="out-consumo">4800</span> W</div>
+        </div>
+
+        <div style="margin: 20px 0 10px 0; font-size: 13px; font-weight: bold;">To be supplied via:</div>
+        <ul class="checklist">
+            <li><span class="box" id="check-blu"></span> Qty <span class="numero-prese" id="out-blu">&nbsp;&nbsp;&nbsp;&nbsp;</span> 16A Blue single-phase industrial sockets (220V) on separate electrical lines</li>
+            <li><span class="box" id="check-rossa"></span> Qty <span class="numero-prese" id="out-rossa">&nbsp;&nbsp;&nbsp;&nbsp;</span> 32A Red 5-pin three-phase industrial sockets (380V) dedicated to the ledwall</li>
+        </ul>
+        <div style="font-size: 12px; font-style: italic;">We strongly recommend setting up a dedicated electrical distribution board for the ledwall.</div>
+
+        <div class="section-title" style="margin-top: 30px;">STRUCTURAL INSTRUCTIONS FOR ASSEMBLY</div>
+        <ul class="checklist">
+            <li><span class="box" id="check-auto"></span> no structural preparation is required from your side</li>
+            <li><span class="box" id="check-allestitore"></span> you are required to provide a support structure for assembly (see attachments below)</li>
+        </ul>
+
+        <div class="footer-page" id="footer-1">1 of 1</div>
+    </div>
+
+    <!-- PAGE 2: DIMENSIONS AND RECESS (Hidden if Self-Supporting) -->
+    <div class="page" id="page-2" style="display: none;">
+        <div class="header">
+            <img class="logo" src="LOGO.png" alt="EUROLEDWALL Logo">
+            <div class="title-box">
+                <h1>DIMENSIONS AND RECESS OPENING</h1>
+                <h2>Ledwall structure details</h2>
+            </div>
+        </div>
+
+        <div class="section-title">Ledwall Dimensions:</div>
+        <div class="data-row">
+            <div class="data-label">Width / Base (cm):</div>
+            <div class="data-value" id="out-base">300</div>
+        </div>
+        <div class="data-row">
+            <div class="data-label">Height (cm):</div>
+            <div class="data-value" id="out-altezza">200</div>
+        </div>
+
+        <div class="section-title" style="margin-top: 20px;">Support Base:</div>
+        <div class="data-row">
+            <div class="data-label">Minimum depth (cm):</div>
+            <div class="data-value">35</div>
+        </div>
+        <div class="data-row">
+            <div class="data-label">Load capacity / weight (35 kg/sqm):</div>
+            <div class="data-value"><span id="out-peso">210</span> kg</div>
+        </div>
+
+        <div class="section-title" style="margin-top: 10px;">Recess Opening Dimensions for Ledwall:</div>
+        <div class="data-row">
+            <div class="data-label">AB (cm):</div>
+            <div class="data-value" id="out-ab">302</div>
+        </div>
+        <div class="data-row">
+            <div class="data-label">BC (cm):</div>
+            <div class="data-value" id="out-bc">201</div>
+        </div>
+
+        <div class="diagram-container">
+            <img class="diagram-img" src="STRUTTURA.png" alt="Ledwall Diagram">
+        </div>
+
+        <div class="section-title" style="margin-top: 0px;">General Notes:</div>
+        <div class="notes">
+            <ul>
+                <li>We preferably require access to the rear of the ledwall in case technical maintenance or configuration interventions are needed during the exhibition.</li>
+                <li>We kindly request that the electrical sockets be placed on the rear of the ledwall in a position easily accessible by our technicians.</li>
+            </ul>
+        </div>
+
+        <div class="footer-page" id="footer-2">2 of 4</div>
+    </div>
+
+    <!-- PAGE 3: SUPPORT BASE (Shown only if built by Stand Builder) -->
+    <div class="page" id="page-3" style="display: none; padding: 0;">
+        <img class="full-image-page" src="ESEMPIO2.png" alt="Support Base Example">
+        <div class="footer-page" id="footer-3">3 of 4</div>
+    </div>
+
+    <!-- PAGE 4: SIDE ANCHORING STRUCTURE (Shown only if built by Stand Builder) -->
+    <div class="page" id="page-4" style="display: none; padding: 0;">
+        <img class="full-image-page" src="ESEMPIO1.png" alt="Side Anchoring Example">
+        <div class="footer-page" id="footer-4">4 of 4</div>
+    </div>
+
+    <!-- LOGIC & AUTOMATION SCRIPT + SERVICE WORKER REGISTRATION -->
+    <script>
+        function aggiornaDati() {
+            // 1. Read input values from operator
+            let base_cm = parseFloat(document.getElementById('in-base').value) || 0;
+            let altezza_cm = parseFloat(document.getElementById('in-altezza').value) || 0;
+            let struttura = document.getElementById('in-struttura').value;
+
+            // 2. Mathematical calculations
+            let base_m = base_cm / 100;
+            let altezza_m = altezza_cm / 100;
+            let mq_totali = base_m * altezza_m;
+            
+            // Power consumption (sqm * 800 W) and Weight (sqm * 35 kg)
+            let consumo_watt = mq_totali * 800;
+            let peso_kg = mq_totali * 35;
+            
+            // Recess opening dimensions (AB = Width + 2cm | BC = Height + 1cm)
+            let misura_AB = base_cm + 2;
+            let misura_BC = altezza_cm + 1;
+
+            // 3. Insert calculated results into PDF sheet fields
+            document.getElementById('out-mq').innerText = mq_totali.toFixed(2);
+            document.getElementById('out-consumo').innerText = Math.round(consumo_watt);
+            document.getElementById('out-base').innerText = base_cm;
+            document.getElementById('out-altezza').innerText = altezza_cm;
+            document.getElementById('out-peso').innerText = Math.round(peso_kg);
+            document.getElementById('out-ab').innerText = misura_AB;
+            document.getElementById('out-bc').innerText = misura_BC;
+
+            // 4. Automatic electrical sockets calculation (based on power)
+            let checkBlu = document.getElementById('check-blu');
+            let outBlu = document.getElementById('out-blu');
+            let checkRossa = document.getElementById('check-rossa');
+            let outRossa = document.getElementById('out-rossa');
+
+            if (consumo_watt > 0 && consumo_watt < 11000) {
+                checkBlu.classList.add('checked');
+                outBlu.innerText = Math.ceil(consumo_watt / 2900);
+                
+                checkRossa.classList.remove('checked');
+                outRossa.innerHTML = '&nbsp;&nbsp;&nbsp;&nbsp;';
+            } else if (consumo_watt >= 11000) {
+                checkRossa.classList.add('checked');
+                outRossa.innerText = Math.ceil(consumo_watt / 16000);
+                
+                checkBlu.classList.remove('checked');
+                outBlu.innerHTML = '&nbsp;&nbsp;&nbsp;&nbsp;';
+            } else {
+                checkBlu.classList.remove('checked');
+                outBlu.innerHTML = '&nbsp;&nbsp;&nbsp;&nbsp;';
+                checkRossa.classList.remove('checked');
+                outRossa.innerHTML = '&nbsp;&nbsp;&nbsp;&nbsp;';
+            }
+
+            // 5. Structure checkboxes and Pages 2, 3 & 4 visibility
+            let checkAuto = document.getElementById('check-auto');
+            let checkAllest = document.getElementById('check-allestitore');
+            let p2 = document.getElementById('page-2');
+            let p3 = document.getElementById('page-3');
+            let p4 = document.getElementById('page-4');
+            let f1 = document.getElementById('footer-1');
+            let f2 = document.getElementById('footer-2');
+
+            if (struttura === 'auto') {
+                checkAuto.classList.add('checked');
+                checkAllest.classList.remove('checked');
+                
+                // Hide Pages 2, 3 and 4 if Self-Supporting by Euroledwall
+                p2.style.display = 'none';
+                p3.style.display = 'none';
+                p4.style.display = 'none';
+                
+                // Footer indicates only 1 page
+                f1.innerText = '1 of 1';
+            } else {
+                checkAuto.classList.remove('checked');
+                checkAllest.classList.add('checked');
+                
+                // Show Pages 2 (Recess), 3 & 4 (Example Photos) if built by Stand Builder
+                p2.style.display = 'flex';
+                p3.style.display = 'flex';
+                p4.style.display = 'flex';
+                
+                // Footer numbers all 4 pages correctly
+                f1.innerText = '1 of 4';
+                if(f2) f2.innerText = '2 of 4';
+            }
+        }
+
+        // Run automatic update on page load
+        window.onload = function() {
+            aggiornaDati();
+            // Service Worker Registration for PWA and Offline mode
+            if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.register('sw.js')
+                    .then(reg => console.log('Service Worker successfully registered:', reg.scope))
+                    .catch(err => console.error('Service Worker registration error:', err));
+            }
+        };
+    </script>
+</body>
+</html>
